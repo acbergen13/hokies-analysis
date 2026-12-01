@@ -54,6 +54,13 @@ a ranked list of issues measured in points per game or wins, a short README, and
   values and FBS/ACC ranks (1 = best; defense ranks low values first).
   Use `adj` for comparisons; it predicts held-out games 10-13% better than raw.
 - Success rate never counts turnovers (their yards_gained includes returns).
+- data/processed/gaps.parquet (stage 4): VT points lost per game vs. average FBS
+  team in 12 non-overlapping cells (unit x early/late downs/red zone x rush/pass),
+  plus `mix` and `total` rows; cells + mix = total. Opponent adjustment is at
+  play level (opponent effect from a full-season ridge fit per family) with no
+  per-cell shrinkage, so cells add up. Positive = costs VT points.
+- Scope decision (user): special teams and penalties are NOT part of the ranked
+  issues. Analysis covers scrimmage plays only.
 
 ## CFBD data quirks (verified in stage 2; see src/clean.py)
 - `offenseScore`/`defenseScore` are AFTER the play. Use `margin_pre` for game state.

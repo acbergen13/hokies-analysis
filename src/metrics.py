@@ -101,16 +101,26 @@ def design_matrix(data: pd.DataFrame, teams: list[str]) -> sparse.csr_matrix:
     return sparse.hstack([off, dfn, hfa]).tocsr()
 
 
-def fit_adjusted(data: pd.DataFrame, alpha: float) -> pd.DataFrame:
-    """Each team's expected value vs. an average opponent at a neutral site:
-    intercept + the team's offense (or defense) coefficient."""
+def fit_components(data: pd.DataFrame, alpha: float) -> dict:
+    """Ridge fit of y ~ offense + defense + home field. Returns the intercept,
+    each team's offense and defense effect (vs. average), and the home-field
+    effect per unit of `hfa`."""
     teams = sorted(set(data["offense"]) | set(data["defense"]))
     model = Ridge(alpha=alpha).fit(design_matrix(data, teams), data["y"])
     k = len(teams)
-    base = model.intercept_
+    return {"intercept": float(model.intercept_),
+            "offense": pd.Series(model.coef_[:k], index=teams),
+            "defense": pd.Series(model.coef_[k:2 * k], index=teams),
+            "hfa": float(model.coef_[2 * k])}
+
+
+def fit_adjusted(data: pd.DataFrame, alpha: float) -> pd.DataFrame:
+    """Each team's expected value vs. an average opponent at a neutral site:
+    intercept + the team's offense (or defense) coefficient."""
+    fit = fit_components(data, alpha)
     return pd.concat([
-        pd.DataFrame({"team": teams, "unit": "offense", "adj": base + model.coef_[:k]}),
-        pd.DataFrame({"team": teams, "unit": "defense", "adj": base + model.coef_[k:2 * k]}),
+        pd.DataFrame({"team": fit[u].index, "unit": u, "adj": fit["intercept"] + fit[u].values})
+        for u in ("offense", "defense")
     ], ignore_index=True)
 
 
