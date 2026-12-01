@@ -49,6 +49,11 @@ a ranked list of issues measured in points per game or wins, a short README, and
 - Downstream stages read data/interim/plays_clean.parquet (analysis sample) or
   plays_scrimmage.parquet (same plays with garbage/OT/kneel kept as flags, for
   sensitivity checks). Columns are snake_case.
+- data/processed/team_metrics.parquet (stage 3): long format, one row per
+  (season, team, unit, family, metric) with raw and opponent-adjusted (`adj`)
+  values and FBS/ACC ranks (1 = best; defense ranks low values first).
+  Use `adj` for comparisons; it predicts held-out games 10-13% better than raw.
+- Success rate never counts turnovers (their yards_gained includes returns).
 
 ## CFBD data quirks (verified in stage 2; see src/clean.py)
 - `offenseScore`/`defenseScore` are AFTER the play. Use `margin_pre` for game state.
@@ -60,3 +65,4 @@ a ranked list of issues measured in points per game or wins, a short README, and
 - Kneels: "kneel"/"takes a knee" text, or a TEAM run for a 0-5 yd loss (2022-24 format).
   Spikes are only identifiable from 2025 on.
 - `ppa` is null for special teams and penalties: EPA metrics do not cover them.
+- SP+ ratings (data/raw/ratings/) exist only for final seasons (2022-2025).

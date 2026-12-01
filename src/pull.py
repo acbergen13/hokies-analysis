@@ -10,6 +10,7 @@ Layout:
     data/raw/games/games_{year}.parquet           (or games_{year}_partial.parquet)
     data/raw/plays/plays_{year}_{seasonType}_w{week:02d}.parquet
     data/raw/drives/drives_{year}_{seasonType}_w{week:02d}.parquet
+    data/raw/ratings/sp_{year}.parquet             (final seasons only)
 """
 import argparse
 
@@ -70,6 +71,14 @@ def pull_games(session, year: int, now: pd.Timestamp) -> pd.DataFrame:
     return games
 
 
+def pull_sp(session, year: int) -> None:
+    """SP+ ratings, used to validate the opponent adjustment. Only for final
+    seasons: in-season ratings change weekly and must not be frozen in cache."""
+    if games_path(year).exists():
+        cached_pull(session, "/ratings/sp", {"year": year},
+                    raw_path("ratings", f"sp_{year}.parquet"))
+
+
 def missing_weekly(year: int, games: pd.DataFrame, now: pd.Timestamp):
     """(name, season_type, week) for every final week not yet cached."""
     return [(name, st, wk)
@@ -88,12 +97,13 @@ def pull_weekly(session, year: int, todo) -> None:
 
 def run_pull(now: pd.Timestamp) -> None:
     session = make_session()
-    ensure_quota(session, needed=2 + 2 * len(config.SEASONS))
+    ensure_quota(session, needed=2 + 3 * len(config.SEASONS))
     pull_reference(session)
     games_by_year = {}
     for year in config.SEASONS:
         pull_teams(session, year)
         games_by_year[year] = pull_games(session, year, now)
+        pull_sp(session, year)
     todo = {y: missing_weekly(y, g, now) for y, g in games_by_year.items()}
     ensure_quota(session, needed=sum(len(t) for t in todo.values()))
     for year, items in todo.items():
