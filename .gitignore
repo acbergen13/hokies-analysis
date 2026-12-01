@@ -1,6 +1,7 @@
 # secrets
 .env
 .env.*
+!.env.example
 # data (raw API pulls and derived files)
 data/
 # environment / caches
