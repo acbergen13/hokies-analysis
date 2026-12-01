@@ -1,0 +1,48 @@
+# Hokies Analysis
+
+Personal analytics project: find Virginia Tech football's biggest issues in the
+2026 season by benchmarking against FBS and the ACC (2022-2026). Final output is
+a ranked list of issues measured in points per game or wins, a short README, and
+4-6 charts.
+
+## Stages (stop for review after each; commit after each)
+1. Pull: CFBD API data to data/raw/ (src/pull.py)
+2. Clean: FBS-vs-FBS only, remove garbage time, drop kneels/spikes, add down,
+   distance, field-zone, score-state and pass/run columns
+3. Metrics: success rate, EPA/play (CFBD `ppa`), explosiveness by unit and
+   run/pass, FBS and ACC ranks, opponent adjustment
+4. Gaps: VT vs. league average by unit and situation, converted to points per game
+5. Luck: turnover luck, fumble recovery rate, one-score games, Pythagorean wins
+6. Win-driver model (scikit-learn + SHAP), charts, README
+
+## Conventions
+- Python 3.12 in ./.venv (a conda env: system python lacks venv). Run tools as
+  `.venv/bin/python`, `.venv/bin/python -m pytest`. Pin deps in requirements.txt.
+- Pandas 3.x: copy-on-write and the new string dtype are the defaults.
+- Pipeline code lives in src/ as runnable scripts (`python -m src.pull`).
+  Notebooks in notebooks/ are for exploration only; nothing in src/ imports them.
+- Keep functions small and single-purpose.
+- Every rule that changes results (garbage time, play filters, FBS filter,
+  success definition, cache/completeness rules) gets a pytest test in tests/.
+- Explain the reasoning behind analytical choices; this is a learning project.
+
+## API and secrets
+- CFBD API: https://api.collegefootballdata.com, plain `requests` with header
+  `Authorization: Bearer $CFBD_API_KEY`. The key is loaded from .env via python-dotenv.
+  All network access goes through src/cfbd_api.py.
+- Never print, log, hardcode or commit the key. .env, data/ and .venv/ are git-ignored.
+- Response fields are camelCase (homePoints, seasonType); nested objects are
+  flattened with `_` (clock_minutes). Keep raw files as returned; rename to
+  snake_case in clean.py.
+- Check the live docs/OpenAPI spec before using a new endpoint; the API changes.
+- `/plays` requires `week`; per-play EPA is the `ppa` field (no `epa` field).
+
+## Data rules
+- All raw pulls are cached to data/raw/ as Parquet. Never re-pull a file that exists.
+- Weekly files (plays, drives) are written only once every game in that week is
+  final (completed, or scheduled more than 7 days ago, which covers cancellations).
+- A season's games file `games_{year}.parquet` is written only once the season is
+  over (after Feb 1 of the next year). Before that, the provisional snapshot
+  `games_{year}_partial.parquet` is re-pulled and overwritten on each run;
+  it is the only file in data/raw/ that ever changes.
+- data/raw/ is never modified by downstream code.
