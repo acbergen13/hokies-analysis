@@ -2,21 +2,10 @@
 import pandas as pd
 
 from src import config
+from src.raw import load_games, load_weekly
 
 NULL_COLS = ["ppa", "down", "distance", "yardsToGoal", "playType",
              "offenseScore", "defenseScore", "clock_minutes", "period"]
-
-
-def load_games(year: int) -> pd.DataFrame:
-    final = config.DATA_RAW / "games" / f"games_{year}.parquet"
-    partial = config.DATA_RAW / "games" / f"games_{year}_partial.parquet"
-    return pd.read_parquet(final if final.exists() else partial)
-
-
-def load_weekly(name: str, year: int) -> pd.DataFrame:
-    files = sorted((config.DATA_RAW / name).glob(f"{name}_{year}_*.parquet"))
-    frames = [pd.read_parquet(f) for f in files]
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
 def fbs_vs_fbs(games: pd.DataFrame) -> pd.DataFrame:

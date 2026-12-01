@@ -46,3 +46,17 @@ a ranked list of issues measured in points per game or wins, a short README, and
   `games_{year}_partial.parquet` is re-pulled and overwritten on each run;
   it is the only file in data/raw/ that ever changes.
 - data/raw/ is never modified by downstream code.
+- Downstream stages read data/interim/plays_clean.parquet (analysis sample) or
+  plays_scrimmage.parquet (same plays with garbage/OT/kneel kept as flags, for
+  sensitivity checks). Columns are snake_case.
+
+## CFBD data quirks (verified in stage 2; see src/clean.py)
+- `offenseScore`/`defenseScore` are AFTER the play. Use `margin_pre` for game state.
+- Order plays by driveNumber, playNumber (not play id).
+- CFBD aggregate "plays" = every row with non-null `ppa`, including "End Period"
+  markers; our numbers exclude those, so expect small gaps vs CFBD aggregates.
+- Garbage time (validated against CFBD excludeGarbageTime, 92.5% exact match):
+  pre-snap margin > 38 in Q2, > 28 in Q3, > 22 in Q4.
+- Kneels: "kneel"/"takes a knee" text, or a TEAM run for a 0-5 yd loss (2022-24 format).
+  Spikes are only identifiable from 2025 on.
+- `ppa` is null for special teams and penalties: EPA metrics do not cover them.
