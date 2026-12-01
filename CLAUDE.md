@@ -5,6 +5,12 @@ Personal analytics project: find Virginia Tech football's biggest issues in the
 a ranked list of issues measured in points per game or wins, a short README, and
 4-6 charts.
 
+**Current status and next steps live in README.md ("Where to pick up").** Read it
+first when resuming, and update it at the end of each stage.
+
+Run things via the Makefile (`make test`, `make all`, `make validate`).
+validation/ holds one-off analyses that justify method choices; keep them runnable.
+
 ## Stages (stop for review after each; commit after each)
 1. Pull: CFBD API data to data/raw/ (src/pull.py)
 2. Clean: FBS-vs-FBS only, remove garbage time, drop kneels/spikes, add down,
