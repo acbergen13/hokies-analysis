@@ -1,7 +1,7 @@
 # Pipeline entry points. Run from the project root.
 PY = .venv/bin/python
 
-.PHONY: setup test pull check clean metrics gaps split luck issues analysis all validate
+.PHONY: setup test pull check clean metrics gaps split luck issues model charts analysis all validate
 
 setup:            ## create the env (conda, since system python lacks venv) and install deps
 	conda create -y -p ./.venv python=3.12 pip
@@ -34,7 +34,13 @@ luck:             ## stage 5 -> data/processed/luck.parquet, conversion.json
 issues:           ## ranked issue list -> data/processed/issues_virginia_tech_2026.csv
 	$(PY) -m src.issues
 
-analysis: clean metrics gaps split luck issues   ## everything after the pull (no API calls)
+model:            ## stage 6a: win model + SHAP -> data/processed/model_*.json, shap_*.csv
+	$(PY) -m src.model
+
+charts:           ## stage 6b: README charts -> reports/figures/*.png (+ .csv)
+	$(PY) -m src.charts
+
+analysis: clean metrics gaps split luck issues model charts   ## everything after the pull (no API calls)
 
 all: pull analysis
 

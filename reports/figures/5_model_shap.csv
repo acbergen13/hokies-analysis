@@ -1,0 +1,13 @@
+feature,wins,label
+def_rz_epa,-0.5791612433520918,Defense: red zone
+off_late_rush_epa,-0.3297027834096996,Offense: 3rd/4th-down runs
+def_takeaways,-0.18535030722740775,Defense: takeaways
+off_early_rush_epa,-0.11445480613043174,Offense: early-down runs
+off_early_pass_epa,-0.1082771199381812,Offense: early-down passes
+def_late_rush_epa,-0.0917326655454592,Defense: 3rd/4th-down runs
+def_late_pass_epa,-0.024801142459204374,Defense: 3rd/4th-down passes
+def_early_pass_epa,0.03430969119934396,Defense: early-down passes
+off_turnovers,0.12921781285620698,Offense: turnovers lost
+off_late_pass_epa,0.1992491421191867,Offense: 3rd/4th-down passes
+off_rz_epa,0.3466314114583481,Offense: red zone
+def_early_rush_epa,0.4309895222897303,Defense: early-down runs

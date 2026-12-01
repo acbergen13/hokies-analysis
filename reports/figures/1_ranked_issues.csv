@@ -1,0 +1,8 @@
+rank,section,issue,pts_per_game,games_affected,wins,noise_wins,evidence
+1.0,when,"offense pass, November decline",9.894238542865718,4,0.7715196732966352,,strong
+2.0,where,"defense, red zone rush",1.7267717126569033,11,0.37028169879335876,0.1471781448526809,strong
+3.0,where,"offense, 3rd/4th down rush",1.4648376658727327,11,0.31411365810555486,0.23740577816806946,moderate
+4.0,when,"defense rush, November decline",3.6381028193511433,4,0.2836871060309401,,exploratory
+5.0,where,"defense, early downs pass",1.1109264555273473,11,0.23822241942695302,0.44173853430924015,weak
+6.0,where,"offense, early downs rush",1.027091952773373,11,0.22024529953918592,0.31943258504194566,weak
+7.0,where,"offense, early downs pass",0.3746473004094594,11,0.0803377990426486,0.5094234233802819,weak

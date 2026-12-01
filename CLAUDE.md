@@ -77,6 +77,14 @@ validation/ holds one-off analyses that justify method choices; keep them runnab
   strong only if base_rate_p x 4 < 0.05; otherwise exploratory.
 - Decision: the in-season split is part of the ranked list under those rules
   (rather than ad hoc "last N games" splits, which invite cherry-picking).
+- Stage 6a (src/model.py): GradientBoostingClassifier on 12 team-game features,
+  trained on final seasons, SHAP on the probability scale with a background of
+  whole games (baseline ~0.5) so summed SHAP = wins vs. an average team. Do NOT
+  switch to HistGradientBoosting: with sklearn 1.9 + shap 0.54 SHAP's additivity
+  fails for it. model_vs_issues.csv checks agreement with the EPA issue list.
+- Stage 6b (src/charts.py): load the dataviz skill before changing charts; run its
+  palette validator for any new colors; always render and look at the PNGs; each
+  chart writes a CSV of its data next to it.
 - Scope decision (user): special teams and penalties are NOT part of the ranked
   issues. Analysis covers scrimmage plays only.
 
