@@ -1,7 +1,7 @@
 # Pipeline entry points. Run from the project root.
 PY = .venv/bin/python
 
-.PHONY: setup test pull check clean metrics gaps all validate
+.PHONY: setup test pull check clean metrics gaps split luck issues analysis all validate
 
 setup:            ## create the env (conda, since system python lacks venv) and install deps
 	conda create -y -p ./.venv python=3.12 pip
@@ -25,7 +25,18 @@ metrics:          ## stage 3 -> data/processed/team_metrics.parquet
 gaps:             ## stage 4 -> data/processed/gaps*.{parquet,csv}
 	$(PY) -m src.gaps
 
-all: pull clean metrics gaps
+split:            ## stage 4b: Sep-Oct vs Nov swings -> data/processed/season_split.parquet
+	$(PY) -m src.split
+
+luck:             ## stage 5 -> data/processed/luck.parquet, conversion.json
+	$(PY) -m src.luck
+
+issues:           ## ranked issue list -> data/processed/issues_virginia_tech_2026.csv
+	$(PY) -m src.issues
+
+analysis: clean metrics gaps split luck issues   ## everything after the pull (no API calls)
+
+all: pull analysis
 
 validate:         ## one-off validation analyses cited in the README
 	PYTHONPATH=. $(PY) validation/garbage_time_vs_cfbd.py

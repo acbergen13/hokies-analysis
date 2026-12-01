@@ -65,6 +65,18 @@ validation/ holds one-off analyses that justify method choices; keep them runnab
   plus `mix` and `total` rows; cells + mix = total. Opponent adjustment is at
   play level (opponent effect from a full-season ridge fit per family) with no
   per-cell shrinkage, so cells add up. Positive = costs VT points.
+- data/processed/season_split.parquet (stage 4b): every team-season's early
+  (before Nov 1) vs. late (Nov 1+, regular season) points lost per game, swing,
+  exact permutation p_value, and base_rate_p (share of FBS team-seasons with a
+  swing at least as large). Calendar split is fixed for all teams on purpose.
+- data/processed/luck.parquet + conversion.json (stage 5): Pythagorean (k fit on
+  final seasons), postgame WP, one-score, fumble-recovery luck for every FBS
+  team-season; win% per point/game slope used for all points -> wins.
+- data/processed/issues_{team}_{season}.csv: ranked list. Sections where (cells,
+  additive), when (Nov declines; overlap the cells), luck. 'when' items are
+  strong only if base_rate_p x 4 < 0.05; otherwise exploratory.
+- Decision: the in-season split is part of the ranked list under those rules
+  (rather than ad hoc "last N games" splits, which invite cherry-picking).
 - Scope decision (user): special teams and penalties are NOT part of the ranked
   issues. Analysis covers scrimmage plays only.
 

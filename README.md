@@ -6,8 +6,9 @@ football in the 2026 season by benchmarking against FBS and the ACC
 The final goal is a ranked list of issues measured in points per game or wins,
 with 4-6 charts.
 
-> **Status (Dec 1, 2026):** stages 1-4 are done, tested and committed.
-> Next up: a decision on the in-season split, then stage 5 (luck check).
+> **Status (Dec 1, 2026):** stages 1-5 are done, tested and committed, and a draft
+> ranked issue list exists (`data/processed/issues_virginia_tech_2026.csv`).
+> Next up: stage 6 (win-driver model, charts, final write-up).
 > See [Where to pick up](#where-to-pick-up).
 
 ---
@@ -17,8 +18,8 @@ with 4-6 charts.
 ```bash
 make setup                 # conda env in ./.venv (system python lacks venv), installs requirements
 cp .env.example .env       # then paste your CFBD key into .env (never commit it)
-make test                  # 42 tests, no network
-make all                   # pull -> clean -> metrics -> gaps
+make test                  # 58 tests, no network
+make all                   # pull, then everything else (make analysis = no API calls)
 make validate              # the validation analyses cited below
 ```
 
@@ -33,8 +34,10 @@ tier is 1,000/month, checked automatically via `/info` before each pull).
 | 2. Clean | `make clean` (`src/clean.py`) | `data/interim/plays_clean.parquet` | ✅ |
 | 3. Metrics | `make metrics` (`src/metrics.py`) | `data/processed/team_metrics.parquet` | ✅ |
 | 4. Gaps | `make gaps` (`src/gaps.py`) | `data/processed/gaps.parquet`, `gaps_virginia_tech_2026.csv` | ✅ |
-| 5. Luck check | `src/luck.py` | turnover luck, fumble recovery, one-score games, Pythagorean wins, points → wins | ⏳ next |
-| 6. Model, charts, write-up | `src/model.py`, `src/charts.py` | SHAP win drivers, 4-6 charts, final README | ⏳ |
+| 4b. Season split | `make split` (`src/split.py`) | `data/processed/season_split.parquet` | ✅ |
+| 5. Luck check | `make luck` (`src/luck.py`) | `data/processed/luck.parquet`, `conversion.json` | ✅ |
+| Ranked issues | `make issues` (`src/issues.py`) | `data/processed/issues_virginia_tech_2026.csv` | ✅ draft |
+| 6. Model, charts, write-up | `src/model.py`, `src/charts.py` | SHAP win drivers, 4-6 charts, final README | ⏳ next |
 
 ```
 src/            pipeline scripts (run as python -m src.<name>)
@@ -117,6 +120,31 @@ success rate, explosiveness and failure cost, and carries a game-bootstrap noise
 | 2025 | −9.9 | −12.5 |
 | 2026 | −2.6 | −2.5 |
 
+### 4b. Season split (early vs. late season)
+The stage 4 numbers showed a late-season slump, but a split point chosen *after* seeing the results
+finds a "collapse" for almost any team (the garden of forking paths). So the split is a fixed calendar rule for every team:
+regular-season games **before Nov 1 = early, from Nov 1 = late**. A late-season decline counts as **strong** only if:
+1. an **exact permutation test** over all C(n, k) ways to label k of the team's games "late" gives p < 0.05, **and**
+2. it is rare across FBS: the share of all 668 FBS team-seasons (2022-26) with a decline at least as large,
+   × 4 tests (offense/defense × run/pass), is < 0.05. This is a Bonferroni correction. It's needed because the November idea
+   came from looking at this data.
+
+Declines that pass only test 1 are reported as *exploratory*. These items overlap the season-long cells, because
+they are the same points sliced by time.
+
+### 5. Luck and points → wins
+All measures are computed for every FBS team-season (FBS-vs-FBS games), so VT's luck has a rank.
+- **Pythagorean wins:** exponent fitted at **k = 2.40** (2022-25), close to the 2.37 usually cited for college football.
+- **Postgame expected wins:** the sum of CFBD postgame win probabilities.
+- **One-score games:** wins − 0.5 × games decided by 8 points or fewer.
+- **Fumble recovery luck:** actual − expected recoveries. Expected uses the **season's league rate at which
+  offenses recover their own fumbles (about 57%, not 50%)**; one recovery ≈ **4.1 points**.
+  Out-of-bounds fumbles (no loose-ball scramble) are excluded.
+- **Not measured: interception luck.** The usual method needs pass breakups, and CFBD records them
+  inconsistently (1-2% of incompletions before 2025, 16-29% after).
+- **Points → wins:** +1 point/game of margin = **+0.0195 win% per game** (OLS on 2022-25, which agrees
+  with the Pythagorean slope), so **1 point/game over a 12-game season ≈ 0.23 wins**.
+
 ---
 
 ## Findings so far (2026, preliminary)
@@ -136,15 +164,35 @@ VT went 6-6 (5-6 vs. FBS, −2.5 points/game). By opponent-adjusted EPA, both un
 
 Only red-zone run defense clearly exceeds its noise. The full table is in `data/processed/gaps_virginia_tech_2026.csv`.
 
-**The bigger story: the passing offense collapsed late in the season** (`validation/vt_2026_split.py`):
+**The bigger story: the passing offense collapsed in November** (`src/split.py`; cell detail in `validation/vt_2026_split.py`):
 
 | Stretch | Record vs. FBS | Offense vs. average | Defense vs. average |
 |---|---|---|---|
 | First 7 FBS games | 5-2 | 5.2 points/game better | 2.4 worse |
 | Last 4 FBS games | 0-4 | 12.7 points/game worse | 0.6 better |
 
-The 18-point swing is almost entirely in the passing game and is already opponent-adjusted.
+The swing is almost entirely in the passing game and is already opponent-adjusted. The passing decline
+(+16.6 points/game) is the **2nd-largest of 668 FBS team-seasons since 2022** (permutation p = 0.018).
 It wasn't a quarterback change (E. Grunkemeyer threw every game). The data can't yet say why.
+
+**Luck: VT's 2026 record is not a luck story.** VT went 5 wins against 4.9 Pythagorean and 4.9 postgame expected wins
+(about 62nd of 138 in luck). It was 2-3 in one-score games (−0.5 wins) and +0.9 fumble recoveries. Compare 2024: 2.1 wins
+*below* Pythagorean (133rd of 134), 0-5 in one-score games.
+
+### Draft ranked issue list (2026; wins over the games affected)
+
+| Rank | Issue | Points/game | Wins | Evidence |
+|---|---|---|---|---|
+| 1 | **Offense passing, November decline** (4 games) | 9.9 | 0.77 (1.3 vs. its own Sep-Oct level) | strong |
+| 2 | Defense, red-zone runs | 1.73 | 0.37 | strong (2.5× noise) |
+| 3 | Offense, 3rd/4th-down runs | 1.46 | 0.31 | moderate |
+| 4 | Defense against the run, November decline (4 games) | 3.6 | 0.28 | exploratory |
+| 5 | Defense, early-down passes | 1.11 | 0.24 | weak |
+| 6 | Offense, early-down runs | 1.03 | 0.22 | weak |
+| — | Luck (Pythagorean / postgame expected wins) | | −0.1 (VT was slightly *lucky*) | not a cause |
+
+Rank 1 overlaps ranks 3, 5 and 6 (it is time-sliced, they are situation-sliced). The full list with
+decompositions is in `data/processed/issues_virginia_tech_2026.csv`.
 
 Style notes from stage 3: the offense is boom-or-bust (18th in explosiveness, about 80th in success rate, 98th in run EPA).
 The defense allows completions but few big passing plays (3rd in FBS); it allows big runs (122nd).
@@ -153,20 +201,30 @@ The defense allows completions but few big passing plays (3rd in FBS); it allows
 
 ## Where to pick up
 
-1. **Open decision:** make the within-season split (first 7 vs. last 4 FBS games) part of
-   `src/gaps.py` and the ranked list. Recommended: yes; it's the clearest story in the data.
-2. **Stage 5, `src/luck.py`:** turnover luck (expected vs. actual turnovers), fumble recovery
-   rate (about 50% is the coin-flip baseline), one-score game record, Pythagorean expected wins,
-   and a points-per-game → wins conversion so issues can be stated in wins. Data needed is already
-   cached (games, drives, plays).
-3. **Refresh 2026 when the season ends:** `make all` picks up conference championships and any
-   VT bowl game (6-6, so bowl-eligible). After Feb 1, 2027, the 2026 games file becomes final and SP+ is pulled.
-4. Stage 6: win-driver model with SHAP (adds `shap` to requirements), 4-6 charts in
-   `reports/figures/`, and this README rewritten as the final write-up.
+1. **Stage 6, the win-driver model:** team-game features (adjusted success rate, explosiveness,
+   failure cost by unit and situation, turnovers) → win/margin; scikit-learn plus SHAP (add `shap` to
+   requirements). Its main use is to check whether the issues ranked by EPA are also what drives
+   wins in FBS generally.
+2. **Charts (4-6) in `reports/figures/`** (load the dataviz guidance first). Candidates:
+   - the ranked issue list in wins with evidence shading
+   - VT's game-by-game passing EPA showing the November drop
+   - VT's swing against the FBS distribution
+   - EPA vs. scoreboard validation by season
+   - actual vs. Pythagorean wins 2022-26
+3. **Rewrite this README** as the final write-up around the ranked list.
+4. **Refresh 2026 when the season ends:** `make all` picks up conference championships and any
+   VT bowl game (6-6, so bowl-eligible). Postseason games are excluded from the season split.
+   After Feb 1, 2027, the 2026 games file becomes final and SP+ is pulled.
+5. Open question the data can't answer: *why* the November passing collapse happened (injuries to receivers or
+   the offensive line? scheme?). That needs outside sources.
 
 ### Known limitations
 - EPA does not cover special teams or penalties (out of scope by decision).
 - Spikes are not identifiable before 2025; scrambles are probably counted as runs.
 - 2026 cells rest on 11 games; most single-cell gaps are within noise.
 - The play-mix term (about 0.3 points/game) is small but not attributed to any cell.
+- Interception luck is not measured (pass breakups are recorded inconsistently).
+- The November-split p-values are approximate: the idea came from looking at this data. The base-rate
+  Bonferroni rule is the guard, and "exploratory" items should not be quoted as findings.
+- Points → wins uses one league-wide slope; real win value per point depends on how close games are.
 - No git remote is configured yet; commits are local only.
